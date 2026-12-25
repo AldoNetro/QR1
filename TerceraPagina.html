@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #290707;
+      color: #fff;
+      font-family: "Courier New", monospace;
+    }
+
+    canvas { display: block; }
+
+    /* Ventana que aparece al darle clic a la Nota */
+    .modal-nota {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 10;
+    }
+
+    .modal-nota.abierta { display: flex; }
+
+    .modal-contenido {
+      max-width: 420px;
+      width: 100%;
+      background: #0b0b0b;
+      border: 1px solid #000000;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 0 20px rgba(251, 255, 0, 0.233);
+    }
+
+    .modal-contenido img {
+      max-width: 100%;
+      height: auto;
+      margin: 12px auto;
+      display: block;
+    }
+
+    .modal-contenido button {
+      margin-top: 16px;
+      font-family: "Courier New", monospace;
+      background: transparent;
+      color: #6df2e5;
+      border: 1px solid #6df2e5;
+      padding: 8px 18px;
+      cursor: pointer;
+    }
+
+    .modal-contenido button:hover {
+      background: #6df2e5;
+      color: #000;
+    }
+
+    /* Botón para volver */
+    .volver {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      color: #ee2aff;
+      text-decoration: underline;
+      font-size: 14px;
+    }
+    .volver:hover { color: #6df2e5; text-decoration: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Contenido de la nota (se llena automáticamente con CONFIGURACION) -->
+  <div class="modal-nota" id="modalNota">
+    <div class="modal-contenido">
+      <p><strong id="notaTitulo"></strong></p>
+      <img id="notaGif" src="" alt="Nota">
+      <p id="notaTexto"></p>
+      <button id="cerrarNota">Cerrar</button>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =====================================================
+    // ZONA EDITABLE: cambia aquí tus archivos y mensajes
+    // =====================================================
+    const CONFIGURACION = {
+      // Página que se abre al dar clic en la laptop
+      paginaLaptop: 'cuartapagina.html',
+
+      // Texto y GIF que aparecen en la ventana al abrir la nota (aquí sí funciona .gif directo)
+      tituloNota: 'nota',
+      mensajeNota: 'Revisa la laptop',
+      gifModalNota: 'nota.gif',
+
+      // Intensidad de la lámpara (más bajo = más tenue)
+      intensidadLampara: 6,
+
+      // Texturas 3D (deja '' para color sólido)
+      // Acepta .jpg, .png (estáticos) o .mp4 / .webm (animados en bucle)
+      texturaParedes: 'pared.jpg',
+      texturaAgua: 'water.mp4',
+      texturaMadera: 'wood.mp4',
+      texturaPantalla: 'mail.mp4',
+      texturaNota: 'nota.mp4'
+    };
+    // =====================================================
+
+    // Aplicamos los textos y el GIF de la nota al HTML
+    document.getElementById('notaTitulo').textContent = CONFIGURACION.tituloNota;
+    document.getElementById('notaTexto').textContent = CONFIGURACION.mensajeNota;
+    const notaGifEl = document.getElementById('notaGif');
+    if (CONFIGURACION.gifModalNota) {
+      notaGifEl.src = CONFIGURACION.gifModalNota;
+    } else {
+      notaGifEl.style.display = 'none';
+    }
+
+    // Cargador automático: soporta imágenes (.jpg/.png) y videos (.mp4/.webm) sin crossOrigin
+    const loader = new THREE.TextureLoader();
+    function cargarTextura(ruta) {
+      if (!ruta) return null;
+
+      const esVideo = ruta.toLowerCase().endsWith('.mp4') || ruta.toLowerCase().endsWith('.webm');
+
+      if (esVideo) {
+        const video = document.createElement('video');
+        video.src = ruta;
+        video.loop = true;
+        video.muted = true;
+        video.defaultMuted = true;
+        video.playsInline = true;
+        video.setAttribute('playsinline', '');
+        video.autoplay = true;
+        video.preload = 'auto';
+
+        video.addEventListener('error', () => {
+          console.error('No se pudo cargar el video:', ruta, video.error);
+        });
+
+        const intentarPlay = () => {
+          video.play().catch(() => {
+            document.addEventListener('pointerdown', () => video.play(), { once: true });
+          });
+        };
+
+        video.addEventListener('canplay', intentarPlay, { once: true });
+        intentarPlay();
+
+        const tex = new THREE.VideoTexture(video);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      const tex = loader.load(
+        ruta,
+        undefined,
+        undefined,
+        () => console.error('No se pudo cargar la textura:', ruta)
+      );
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // Escena, cámara y render
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050508);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(7.5, 5.2, 8.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0, 1.8, 0);
+
+    // Luz ambiental tenue
+    scene.add(new THREE.AmbientLight(0x2a2f44, 0.5));
+
+    // Estructura del cuarto (alto = 5)
+    const ALTO_CUARTO = 5;
+    const NIVEL_AGUA = ALTO_CUARTO / 4; // 1.25 (1/4 del alto del cubo)
+
+    const boxGeo = new THREE.BoxGeometry(6, ALTO_CUARTO, 6);
+    const edges = new THREE.EdgesGeometry(boxGeo);
+    const wireframe = new THREE.LineSegments(
+      edges,
+      new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 })
+    );
+    wireframe.position.y = ALTO_CUARTO / 2;
+    scene.add(wireframe);
+
+    // Paredes interiores
+    const texPared = cargarTextura(CONFIGURACION.texturaParedes);
+    const paredMat = new THREE.MeshStandardMaterial({
+      color: texPared ? 0xffffff : 0x0f111a,
+      map: texPared || undefined,
+      roughness: 0.9,
+      side: THREE.BackSide
+    });
+    const paredes = new THREE.Mesh(boxGeo, paredMat);
+    paredes.position.y = ALTO_CUARTO / 2;
+    scene.add(paredes);
+
+    // ---- AGUA (superficie + volumen de 1/4 de alto) ----
+    const texAgua = cargarTextura(CONFIGURACION.texturaAgua);
+    const aguaGeo = new THREE.PlaneGeometry(5.9, 5.9, 24, 24);
+    aguaGeo.rotateX(-Math.PI / 2);
+    const aguaMat = new THREE.MeshStandardMaterial({
+      color: texAgua ? 0xffffff : 0x1ca3ec,
+      map: texAgua || undefined,
+      emissive: 0x05283d,
+      roughness: 0.15,
+      metalness: 0.35,
+      transparent: true,
+      opacity: 0.78
+    });
+    const agua = new THREE.Mesh(aguaGeo, aguaMat);
+    agua.position.y = NIVEL_AGUA;
+    scene.add(agua);
+    const posInicialAgua = aguaGeo.attributes.position.array.slice();
+
+    // Volumen translúcido que llena el fondo desde 0 hasta 1.25
+    const volumenAgua = new THREE.Mesh(
+      new THREE.BoxGeometry(5.9, NIVEL_AGUA, 5.9),
+      new THREE.MeshStandardMaterial({
+        color: 0x0d5c8a,
+        transparent: true,
+        opacity: 0.45,
+        roughness: 0.2,
+        depthWrite: false
+      })
+    );
+    volumenAgua.position.y = NIVEL_AGUA / 2;
+    scene.add(volumenAgua);
+
+    // ---- LÁMPARA COLGANTE ----
+    const lamparaGrupo = new THREE.Group();
+    const cable = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.03, 0.03, 1.2, 8),
+      new THREE.MeshBasicMaterial({ color: 0x888888 })
+    );
+    cable.position.set(0, 4.4, 0);
+    lamparaGrupo.add(cable);
+
+    const focoMat = new THREE.MeshBasicMaterial({ color: 0xffdd55 });
+    const foco = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), focoMat);
+    foco.position.set(0, 3.7, 0);
+    foco.userData = { tipo: 'lampara' };
+    lamparaGrupo.add(foco);
+
+    const luzLampara = new THREE.PointLight(0xffdd77, CONFIGURACION.intensidadLampara, 14, 1.4);
+    luzLampara.position.set(0, 3.55, 0);
+    lamparaGrupo.add(luzLampara);
+    scene.add(lamparaGrupo);
+
+    let luzEncendida = true;
+
+    // ---- MADERA FLOTANTE + LAPTOP ----
+    const balsaGrupo = new THREE.Group();
+    balsaGrupo.position.set(0.3, NIVEL_AGUA + 0.07, 0.2);
+
+    const texMadera = cargarTextura(CONFIGURACION.texturaMadera);
+    const maderaMat = new THREE.MeshStandardMaterial({
+      color: texMadera ? 0xffffff : 0x9c6b3f,
+      map: texMadera || undefined,
+      roughness: 0.85
+    });
+    for (let i = -2; i <= 2; i++) {
+      const tablon = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 2.2), maderaMat);
+      tablon.position.set(i * 0.48, 0, 0);
+      balsaGrupo.add(tablon);
+    }
+
+    // Laptop encima de la madera
+    const laptopGrupo = new THREE.Group();
+    laptopGrupo.position.set(0.4, 0.1, 0);
+    laptopGrupo.rotation.y = -0.35;
+
+    const baseLaptop = new THREE.Mesh(
+      new THREE.BoxGeometry(1.0, 0.06, 0.7),
+      new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.5, roughness: 0.4 })
+    );
+    baseLaptop.userData = { tipo: 'laptop' };
+    laptopGrupo.add(baseLaptop);
+
+    const texPantalla = cargarTextura(CONFIGURACION.texturaPantalla);
+    const pantallaLaptop = new THREE.Mesh(
+      new THREE.BoxGeometry(1.0, 0.68, 0.05),
+      new THREE.MeshStandardMaterial({
+        color: texPantalla ? 0xffffff : 0x111111,
+        map: texPantalla || undefined,
+        emissive: texPantalla ? 0x222222 : 0x6df2e5,
+        emissiveIntensity: 0.35
+      })
+    );
+    pantallaLaptop.position.set(0, 0.34, -0.32);
+    pantallaLaptop.rotation.x = -0.15;
+    pantallaLaptop.userData = { tipo: 'laptop' };
+    laptopGrupo.add(pantallaLaptop);
+
+    balsaGrupo.add(laptopGrupo);
+    scene.add(balsaGrupo);
+
+    // ---- NOTA FLOTANTE (arriba del nivel del agua) ----
+    const texNota = cargarTextura(CONFIGURACION.texturaNota);
+    const notaMat = new THREE.MeshStandardMaterial({
+      color: texNota ? 0xffffff : 0xf4f4ea,
+      map: texNota || undefined,
+      emissive: 0x22221a,
+      roughness: 0.9,
+      side: THREE.DoubleSide
+    });
+    const nota = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.25), notaMat);
+    nota.position.set(-1.7, 2.4, 0.6);
+    nota.rotation.y = 0.65;
+    nota.userData = { tipo: 'nota' };
+    scene.add(nota);
+
+    // Detección de clics y hover (Raycaster)
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    const interactivos = [foco, baseLaptop, pantallaLaptop, nota];
+
+    function actualizarMouse(event) {
+      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      actualizarMouse(e);
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(interactivos);
+      document.body.style.cursor = hits.length > 0 ? 'pointer' : 'default';
+    });
+
+    const modalNota = document.getElementById('modalNota');
+    document.getElementById('cerrarNota').addEventListener('click', () => {
+      modalNota.classList.remove('abierta');
+    });
+
+    window.addEventListener('click', (e) => {
+      if (modalNota.classList.contains('abierta')) return;
+      actualizarMouse(e);
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(interactivos);
+      if (hits.length === 0) return;
+
+      const tipo = hits[0].object.userData.tipo;
+      if (tipo === 'lampara') {
+        luzEncendida = !luzEncendida;
+        luzLampara.intensity = luzEncendida ? CONFIGURACION.intensidadLampara : 0;
+        focoMat.color.set(luzEncendida ? 0xffdd55 : 0x333333);
+      } else if (tipo === 'nota') {
+        modalNota.classList.add('abierta');
+      } else if (tipo === 'laptop') {
+        window.location.href = CONFIGURACION.paginaLaptop;
+      }
+    });
+
+    // Ajuste al cambiar tamaño de ventana
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Bucle de animación
+    const reloj = new THREE.Clock();
+    function animar() {
+      requestAnimationFrame(animar);
+      const t = reloj.getElapsedTime();
+
+      // Ondas suaves en el agua
+      const pos = aguaGeo.attributes.position.array;
+      for (let i = 0; i < pos.length; i += 3) {
+        const x = posInicialAgua[i];
+        const z = posInicialAgua[i + 2];
+        pos[i + 1] = Math.sin(x * 1.4 + t * 1.6) * 0.05 + Math.cos(z * 1.4 + t * 1.2) * 0.05;
+      }
+      aguaGeo.attributes.position.needsUpdate = true;
+      aguaGeo.computeVertexNormals();
+
+      // Flotación suave de la madera + laptop y la nota
+      balsaGrupo.position.y = (NIVEL_AGUA + 0.05) + Math.sin(t * 1.5) * 0.06;
+      balsaGrupo.rotation.z = Math.sin(t * 1.1) * 0.03;
+      nota.position.y = 2.4 + Math.sin(t * 1.3 + 1) * 0.08;
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animar();
+  </script>
+</body>
+</html>

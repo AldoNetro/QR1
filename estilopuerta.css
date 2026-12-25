@@ -1,0 +1,32 @@
+body {
+  background-color: black;           /* Llena toda la pantalla sin deformarse */
+  color: white;
+  margin: 0;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.boton-gif {
+  background: transparent;
+  border: 2px solid transparent; /* Borde invisible al inicio */
+  padding: 0;  
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.3s ease, filter 0.3s ease;
+}
+
+.boton-gif img {
+  display: block;
+  width: 200px; /* Ajusta el tamaño del GIF */
+  height: auto;
+}
+
+.boton-gif:hover {
+  border-color: #6df2e5; /* Se ilumina el borde en cian al pasar el mouse */
+  transform: scale(1.05);
+  filter: hue-rotate(90deg) brightness(1.2); /* Cambia los colores del GIF */
+}
+
+.boton-gif:active {
+  border-color: #7f5483;
+  transform: scale(0.95);
+}

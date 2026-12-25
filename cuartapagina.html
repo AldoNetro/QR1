@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mail</title>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    background: #d4d0c8;
+    font-family: Arial, Tahoma, Verdana, sans-serif;
+    font-size: 12px;
+    color: #000;
+  }
+  a { color: #003399; text-decoration: underline; }
+  a:hover { color: #ff6600; }
+  table { border-collapse: collapse; }
+
+  /* HEADER */
+  .hdr {
+    background: linear-gradient(#0050a0, #003580);
+    color: #fff;
+    padding: 6px 10px;
+    border-bottom: 3px solid #ff9900;
+  }
+  .hdr td { vertical-align: middle; }
+  .logo {
+    font-size: 22px;
+    font-weight: bold;
+    color: #fff;
+    letter-spacing: -1px;
+  }
+  .logo span { color: #ff9900; }
+  .hdr-search input[type=text] {
+    font-family: Arial, sans-serif;
+    font-size: 11px;
+    border: 1px solid #001a40;
+    padding: 2px 4px;
+    width: 180px;
+  }
+  .hdr-search input[type=button] {
+    font-family: Arial, sans-serif;
+    font-size: 11px;
+    background: #e8e8e8;
+    border: 1px outset #fff;
+    padding: 2px 6px;
+    cursor: pointer;
+  }
+  .user-bar { font-size: 11px; }
+  .user-bar b { color: #ffcc00; }
+
+  /* TABS (solo Correo) */
+  .tabs {
+    background: #d6e4f5;
+    border-bottom: 1px solid #7a9cc6;
+    padding: 0 10px;
+  }
+  .tabs a {
+    display: inline-block;
+    padding: 4px 10px;
+    font-size: 11px;
+    text-decoration: none;
+    color: #000;
+    background: #fff;
+    font-weight: bold;
+    border: 1px solid #7a9cc6;
+    border-bottom: 1px solid #fff;
+    margin-bottom: -1px;
+  }
+
+  /* LAYOUT */
+  .wrap {
+    padding: 8px;
+    background: #d4d0c8;
+  }
+  .sidebar {
+    width: 180px;
+    background: #fff;
+    border: 1px solid #a0a0a0;
+    vertical-align: top;
+  }
+  .sidebar-title {
+    background: #e8e8e8;
+    border-bottom: 1px solid #a0a0a0;
+    padding: 4px 6px;
+    font-weight: bold;
+    font-size: 11px;
+  }
+  .folder {
+    padding: 5px 6px;
+    border-bottom: 1px solid #ececec;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .folder:hover { background: #f0f6ff; }
+  .folder.active {
+    background: #dbe9fb;
+    font-weight: bold;
+  }
+  .folder .cnt {
+    float: right;
+    color: #666;
+    font-size: 11px;
+  }
+  .folder .cnt.new { color: #d00; font-weight: bold; }
+  .folder-icon {
+    display: inline-block;
+    width: 16px;
+    margin-right: 4px;
+    text-align: center;
+  }
+
+  /* MAIN */
+  .main {
+    background: #fff;
+    border: 1px solid #a0a0a0;
+    vertical-align: top;
+  }
+  .toolbar {
+    background: #ececec;
+    border-bottom: 1px solid #a0a0a0;
+    padding: 4px 6px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .toolbar-left { display: flex; flex-wrap: wrap; gap: 3px; }
+  .btn {
+    font-family: Arial, sans-serif;
+    font-size: 11px;
+    background: linear-gradient(#ffffff, #dcdcdc);
+    border: 1px solid #808080;
+    border-radius: 2px;
+    padding: 3px 8px;
+    cursor: pointer;
+    color: #000;
+  }
+  .btn:hover {
+    background: linear-gradient(#ffffff, #c8dcf5);
+    border-color: #003399;
+  }
+  .btn:active {
+    background: #c0c0c0;
+    border-style: inset;
+  }
+  .toolbar-count {
+    font-size: 11px;
+    color: #333;
+    padding-right: 4px;
+  }
+
+  /* LISTA DE MENSAJES */
+  .mlist { width: 100%; font-size: 12px; }
+  .mlist th {
+    background: #e8e8e8;
+    border-bottom: 1px solid #a0a0a0;
+    border-top: 1px solid #fff;
+    padding: 4px 6px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: bold;
+    color: #333;
+  }
+  .mlist td {
+    padding: 5px 6px;
+    border-bottom: 1px solid #ececec;
+    vertical-align: middle;
+  }
+  .mlist tr.msg { cursor: pointer; }
+  .mlist tr.msg:hover td { background: #f0f6ff; }
+  .mlist tr.msg.unread td.from { font-weight: bold; color: #003399; }
+  .mlist tr.msg.unread td.subj { font-weight: bold; }
+  .mlist tr.msg.selected td { background: #dbe9fb; }
+  .mlist td.chk { width: 22px; text-align: center; }
+  .mlist td.flag { width: 22px; text-align: center; cursor: pointer; }
+  .mlist td.from { width: 200px; color: #003399; }
+  .mlist td.date { width: 100px; text-align: right; color: #666; font-size: 11px; }
+  .flag-off { color: #ccc; }
+  .flag-on { color: #ff6600; }
+
+  /* VISTA DEL CORREO DESPLEGADO */
+  .mview {
+    display: none;
+    border-top: 1px solid #a0a0a0;
+    background: #fafafa;
+  }
+  .mview.open { display: block; }
+  .mview .mhdr {
+    padding: 8px 10px;
+    background: #f0f0f0;
+    border-bottom: 1px solid #ccc;
+  }
+  .mview .mhdr .subj { font-size: 14px; font-weight: bold; margin-bottom: 4px; }
+  .mview .mhdr .meta { font-size: 11px; color: #555; line-height: 1.5; }
+  .mview .mhdr .meta b { color: #000; }
+  .mview .body {
+    padding: 14px;
+    background: #fff;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    min-height: 160px;
+  }
+  .mview .mfoot {
+    padding: 6px 10px;
+    background: #f0f0f0;
+    border-top: 1px solid #ccc;
+  }
+  .empty {
+    padding: 36px;
+    text-align: center;
+    color: #888;
+    font-size: 12px;
+  }
+
+  /* FOOTER */
+  .footer {
+    text-align: center;
+    padding: 16px 12px;
+    font-size: 11px;
+    color: #666;
+    line-height: 1.9;
+  }
+  .footer .counter {
+    display: inline-block;
+    background: #000;
+    color: #0f0;
+    font-family: "Courier New", monospace;
+    padding: 2px 6px;
+    letter-spacing: 2px;
+    border: 2px inset #888;
+    margin: 0 4px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ HEADER ============ -->
+<table class="hdr" width="100%" cellpadding="0" cellspacing="0">
+  <tr>
+    <td width="200">
+      <span class="logo">Correo.<span>Ru</span></span>
+    </td>
+    <td align="center">
+      <span class="hdr-search">
+        <input type="text" id="searchInput" placeholder="Buscar por letras...">
+        <input type="button" value="Encontrar" onclick="buscarCorreo()">
+      </span>
+    </td>
+    <td width="280" align="right" class="user-bar">
+      Ingresaste como: <b>user@mail.ru</b>
+      &nbsp;|&nbsp; <a href="quintapagina.html" style="color:#ffcc00;">Salir</a>
+    </td>
+  </tr>
+</table>
+
+<!-- ============ SOLO PESTAÑA DE CORREO ============ -->
+<div class="tabs">
+  <a href="#" class="active">Correo</a>
+</div>
+
+<!-- ============ CONTENIDO PRINCIPAL ============ -->
+<div class="wrap">
+<table width="100%" cellpadding="0" cellspacing="0">
+  <tr>
+    <!-- CARPETAS -->
+    <td width="190" valign="top" style="padding-right:8px;">
+      <div class="sidebar">
+        <div class="sidebar-title">📁 Carpetas</div>
+        <div class="folder active" data-folder="inbox" onclick="selectFolder('inbox')">
+          <span class="folder-icon">📥</span>Bandeja de entrada
+          <span class="cnt new" id="cnt-inbox">1 / 1</span>
+        </div>
+        <div class="folder" data-folder="sent" onclick="selectFolder('sent')">
+          <span class="folder-icon">📤</span>Enviado
+          <span class="cnt">0</span>
+        </div>
+        <div class="folder" data-folder="drafts" onclick="selectFolder('drafts')">
+          <span class="folder-icon">📝</span>Borradores
+          <span class="cnt">0</span>
+        </div>
+        <div class="folder" data-folder="spam" onclick="selectFolder('spam')">
+          <span class="folder-icon">🚫</span>Spam
+          <span class="cnt">0</span>
+        </div>
+        <div class="folder" data-folder="trash" onclick="selectFolder('trash')">
+          <span class="folder-icon">🗑️</span>Remoto
+          <span class="cnt">0</span>
+        </div>
+      </div>
+    </td>
+
+    <!-- BANDEJA Y BOTONES -->
+    <td class="main">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button class="btn" onclick="alert('No disponible.')">✉️ Escribe</button>
+          <button class="btn" onclick="abrirCorreo()">↩ Responder</button>
+          <button class="btn" onclick="alert('No disponible.')">→ Adelante</button>
+          <button class="btn" onclick="alert('No puedes eliminar este mensaje.')">🗑 Eliminar</button>
+          <button class="btn" onclick="alert('No disponible.')">⊘ Spam</button>
+          <button class="btn" onclick="selectFolder('inbox')">🔄 Actualizar</button>
+        </div>
+        <span class="toolbar-count" id="contadorCorreos">Correos: 1</span>
+      </div>
+
+      <!-- TABLA DE BANDEJA DE ENTRADA -->
+      <table class="mlist" cellpadding="0" cellspacing="0" id="tablaCorreos">
+        <thead>
+          <tr>
+            <th class="chk"><input type="checkbox" onclick="toggleAll(this)"></th>
+            <th class="flag">★</th>
+            <th>Desde</th>
+            <th>Tema</th>
+            <th style="text-align:right;">Fecha</th>
+          </tr>
+        </thead>
+        <tbody id="listaBody">
+          <tr class="msg unread" id="filaCorreo" onclick="abrirCorreo()">
+            <td class="chk" onclick="event.stopPropagation();"><input type="checkbox" class="msg-chk"></td>
+            <td class="flag" onclick="toggleStar(event)"><span id="estrella" class="flag-off">★</span></td>
+            <td class="from" id="lista-de"></td>
+            <td class="subj" id="lista-asunto"></td>
+            <td class="date" id="lista-fecha"></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- MENSAJE PARA CARPETAS VACÍAS -->
+      <div class="empty" id="carpetaVacia" style="display:none;">
+        No hay mensajes en esta carpeta.
+      </div>
+
+      <!-- VISTA DEL CORREO (se despliega al darle clic) -->
+      <div class="mview" id="vistaCorreo">
+        <div class="mhdr">
+          <div class="subj" id="vista-asunto"></div>
+          <div class="meta">
+            <b>De:</b> <span id="vista-de"></span><br>
+            <b>Para:</b> user@mail.ru<br>
+            <b>Fecha:</b> <span id="vista-fecha"></span>
+          </div>
+        </div>
+        <div class="body" id="vista-cuerpo"></div>
+        <div class="mfoot">
+          <button class="btn" onclick="cerrarCorreo()">← Cerrar correo</button>
+        </div>
+      </div>
+    </td>
+  </tr>
+</table>
+</div>
+
+<!-- ============ FOOTER ============ -->
+<div class="footer">
+  © 2000—2007 Grupo Mail | <a href="#" onclick="return false;">Acerca del proyecto</a> | <a href="#" onclick="return false;">Publicidad</a> | <a href="#" onclick="return false;">Ayuda</a><br>
+  Visitantes: <span class="counter" id="visitCounter">0000002</span> (actualizado en tiempo real)<br>
+  <span style="color:#888;">Fabricado en 2007. Se ve mejor en Internet Explorer 6.0 en 1024×768.</span>
+</div>
+
+<script>
+  // ======================================================
+  // EDITA AQUÍ TU ÚNICO CORREO
+  // ======================================================
+  const CORREO = {
+    de: 'Roberto>',
+    asunto: 'Aldo',
+    fecha: '06.08.2013',
+    texto: `En mis primeros días de secundaria acostumbraba dormir por la tarde después de clases. Algún día soñé que estaba en una habitación cerrada, con una luz suave que iluminaba una laptop antigua y una nota puestas encima de donde yo yacía acostado. No recuerdo haber sentido miedo, pero sí que en ese sueño pasaron días y semanas hasta que me dio por leer la nota. Era una carta de despedida mía en la que escribía que me sentía muy triste, que no quería seguir sintiéndome así y que acabaría con mi propia vida para estar en paz con mi padre difunto. Al leer esto me quedé paralizado, pero no me generaba emociones malas, sino más bien una paz incómoda y resignación.
+
+Aproximadamente dos semanas después, dentro del sueño, llegó un correo electrónico a la laptop antigua que me acompañaba. Lo revisé: era un mensaje de mi padre donde me decía que estaba enojado conmigo por lo que había hecho, acompañado de una imagen de cómo se llevaba a cabo mi velorio en el supuesto mundo real. Cuando terminé de leer aquel correo no hice nada; solo me quedé sentado sobre lo que me mantenía a flote. Lentamente el cuarto empezó a oscurecerse y la lámpara dejó de iluminar con fuerza hasta que se apagó por completo. En ese momento, desperté.`
+  };
+  // ======================================================
+
+  // Cargamos los datos del correo en la fila y en la vista
+  document.getElementById('lista-de').textContent = CORREO.de;
+  document.getElementById('lista-asunto').textContent = CORREO.asunto;
+  document.getElementById('lista-fecha').textContent = CORREO.fecha;
+
+  document.getElementById('vista-de').textContent = CORREO.de;
+  document.getElementById('vista-asunto').textContent = CORREO.asunto;
+  document.getElementById('vista-fecha').textContent = CORREO.fecha;
+  document.getElementById('vista-cuerpo').textContent = CORREO.texto;
+
+  let leido = false;
+
+  // Abre el correo al hacer clic en la fila
+  function abrirCorreo() {
+    leido = true;
+    const fila = document.getElementById('filaCorreo');
+    fila.classList.remove('unread');
+    fila.classList.add('selected');
+    document.getElementById('vistaCorreo').classList.add('open');
+
+    const cnt = document.getElementById('cnt-inbox');
+    cnt.textContent = '1';
+    cnt.classList.remove('new');
+  }
+
+  // Cierra la vista para volver a ver solo la bandeja
+  function cerrarCorreo() {
+    document.getElementById('vistaCorreo').classList.remove('open');
+    document.getElementById('filaCorreo').classList.remove('selected');
+  }
+
+  // Cambia entre Bandeja de entrada y las otras carpetas vacías
+  function selectFolder(nombre) {
+    document.querySelectorAll('.folder').forEach(f => {
+      f.classList.toggle('active', f.dataset.folder === nombre);
+    });
+
+    const tabla = document.getElementById('tablaCorreos');
+    const vacia = document.getElementById('carpetaVacia');
+    const vista = document.getElementById('vistaCorreo');
+    const contador = document.getElementById('contadorCorreos');
+
+    if (nombre === 'inbox') {
+      tabla.style.display = 'table';
+      vacia.style.display = 'none';
+      contador.textContent = 'Correos: 1';
+    } else {
+      tabla.style.display = 'none';
+      vista.classList.remove('open');
+      vacia.style.display = 'block';
+      contador.textContent = 'Correos: 0';
+    }
+  }
+
+  // Estrella destacada
+  function toggleStar(e) {
+    e.stopPropagation();
+    const s = document.getElementById('estrella');
+    s.className = s.className === 'flag-off' ? 'flag-on' : 'flag-off';
+  }
+
+  // Seleccionar/deseleccionar casilla
+  function toggleAll(master) {
+    document.querySelectorAll('.msg-chk').forEach(c => c.checked = master.checked);
+  }
+
+  // Buscador sencillo
+  function buscarCorreo() {
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const todo = (CORREO.de + ' ' + CORREO.asunto + ' ' + CORREO.texto).toLowerCase();
+    if (!q || todo.includes(q)) {
+      selectFolder('inbox');
+    } else {
+      document.getElementById('tablaCorreos').style.display = 'none';
+      document.getElementById('vistaCorreo').classList.remove('open');
+      document.getElementById('carpetaVacia').style.display = 'block';
+      document.getElementById('contadorCorreos').textContent = 'Correos: 0';
+    }
+  }
+</script>
+
+</body>
+</html>

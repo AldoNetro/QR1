@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>.</title>
+    <link rel="stylesheet" href="Estilo.css">
+</head>
+<body>
+
+    <div class="centertext">
+        <img src="divider_rose.gif" class="separador" alt="">
+
+        <div class="contenedor-gato">
+            <img src="gatogris.gif" class="gato-principal" alt="Gato gris">
+            <img src="bolagirando.gif" class="gif-encima" alt="">
+        </div>
+
+        <img src="divider_rose.gif" class="separador" alt="">
+        <br>
+
+        <pre class="help" title="Texto flotante opcional">
+            Here, I will present the dreams I have had throughout my life—from my childhood to the present day—and I may update this as time goes on.
+        </pre>
+
+        <br>
+        <p><a href="puerta1.html" title="8====D">Picale</a></p>
+        <br>
+
+        <img src="footer2.gif" class="separador-abajo" alt="">
+    </div>
+
+    <audio id="bg-audio" autoplay loop>
+        <source src="cancion.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        const audio = document.getElementById('bg-audio');
+
+        audio.play().catch(() => {
+            const iniciarAudio = () => {
+                audio.play();
+                document.removeEventListener('click', iniciarAudio);
+                document.removeEventListener('keydown', iniciarAudio);
+            };
+            document.addEventListener('click', iniciarAudio);
+            document.addEventListener('keydown', iniciarAudio);
+        });
+    </script>
+
+    <footer>
+        <center>
+            <p>Anf.07</p>
+        </center>
+    </footer>
+
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2</title>
+    <link rel="stylesheet" href="estilo2.css">
+</head>
+<body>
+    <h1>??/??/2022</h1>
+    <div class="seccion" data-fondo="fondosueñosalon.gif">
+        <div class="centertext">
+            <p>Cuando tenía aproximadamente 15 años, soñé que caminaba por mi preparatoria hasta que llegué a un terreno baldío. Seguí caminando por la orilla hasta que, a lo lejos, vi un lugar familiar: la secundaria de un buen amigo. Decidí dirigirme hacia allá, pero empezó a anochecer tan rápido que, para cuando ya estaba dentro, se había hecho de noche por completo.</p>
+        </div>
+    </div>
+
+    <div class="seccion" data-fondo="interferencia.gif">
+        <div class="centertext">
+            <p>Me puse a deambular por los pasillos vacíos hasta que me asomé al interior de un salón y vi a una persona en posición fetal. Entré para ayudarla, pero al acercarme me di cuenta de que era yo mismo, aunque de unos 12 años. Me quedé atónito al verme en otro cuerpo. Justo cuando iba a darme media vuelta para marcharme, ese «yo» se abalanzó sobre mí. Me lo quité de encima de una patada, pero se levantó casi enseguida, esta vez intentando apuñalarme con un pedazo de metal puntiagudo.</p>
+        </div>
+    </div>
+
+    <div class="seccion" data-fondo="fondorojo.gif">
+        <div class="centertext">
+            <p>Esquivaba como podía, pero seguía queriendo hacerme daño. Por impulso, agarré un objeto de cristal que había en el salón y se lo rompí en la cabeza. Gracias a eso soltó el metal; lo recogí y comencé a apuñalarlo hasta que dejó de moverse. Después me quedé un rato mirando por la ventana hacia afuera, hasta que salí del salón y desperté.</p>
+        </div>
+    </div>
+
+    <script>
+        const secciones = document.querySelectorAll('.seccion');
+
+        const observer = new IntersectionObserver((entradas) => {
+            entradas.forEach((entrada) => {
+                if (entrada.isIntersecting) {
+                    const nuevoFondo = entrada.target.dataset.fondo;
+                    document.body.style.backgroundImage = `url('${nuevoFondo}')`;
+                }
+            });
+        }, {
+            threshold: 0.5 // Cambia el fondo cuando el 50% del div esté visible
+        });
+
+        secciones.forEach((seccion) => observer.observe(seccion));
+    </script>
+    <footer>
+        <a href="TerceraPagina.html" class="enlace-gif">
+            <img src="laptop.gif" alt="Entrar">
+         </a>
+    </footer>
+</body>
+</html>
